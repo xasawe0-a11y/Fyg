@@ -123,12 +123,12 @@ footer{background:var(--navy);color:#9FB0C8;padding:20px 0 calc(20px + var(--tab
 <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <script>
-const fmt=n=>Number(n).toLocaleString('ar-SY')+' ل.س';
+const fmt=n=>Math.round(Number(n)||0).toLocaleString('ar-SY',{maximumFractionDigits:0})+' ل.س';
 const PLANS=[{id:1,name:'المستوى الأول',price:50000,dep:5000,tasks:1,reward:170,inv:500},{id:2,name:'المستوى الثاني',price:120000,dep:12000,tasks:2,reward:200,inv:1000},{id:3,name:'المستوى الثالث',price:360000,dep:36000,tasks:3,reward:400,inv:5000}];
 const TASKS=[
  {id:1,t:'الحرف العربي عبر القرون',lv:1},{id:2,t:'فن الخط الكوفي',lv:2},{id:3,t:'رحلة الكتاب المطبوع',lv:3}
 ].map(x=>({...x,q:{q:'كم عدد الأسطر التي طُلب منك قراءتها؟',o:['ثلاثة','خمسة','سبعة'],a:1},body:['اقرأ هذه الأسطر الخمسة بتمعّن، ثم اضغط إتمام المهمة.','تتغير النصوص يومياً بحسب ما تضيفه الإدارة.','كل مهمة مموّلة من رعاة أو إعلانات داخل النص.','تُحتسب المهمة مرة واحدة فقط في اليوم نفسه.','المكافأة صغيرة وثابتة وتظهر قبل البدء.']}));
-const S={user:null,admin:false,seq:10002,msgs:[],faq:[{q:'هل الأرباح مضمونة؟',a:'لا. المكافآت صغيرة وتعتمد على إيرادات الرعاة والإعلانات المتاحة.'},{q:'متى أستطيع السحب؟',a:'مرة أسبوعياً في يوم تحدده الإدارة، بعد بلوغ الحد الأدنى.'}],ann:[],alog:[],settings:{tg:'satr_support',sc:'DEMO-SHAMCASH-CODE',min:10000,day:'الخميس',ap:'SATR@2026'},
+const S={user:null,admin:false,seq:10002,msgs:[],faq:[{q:'هل الأرباح مضمونة؟',a:'لا. المكافآت صغيرة وتعتمد على إيرادات الرعاة والإعلانات المتاحة.'},{q:'متى أستطيع السحب؟',a:'مرة أسبوعياً في يوم تحدده الإدارة، بعد بلوغ الحد الأدنى.'}],ann:[],alog:[],settings:{apk:'https://www.mediafire.com/file/j05bsfd6z39aura/base.apk/file',tg:'satr_support',sc:'DEMO-SHAMCASH-CODE',min:10000,day:'الخميس',ap:'SATR@2026'},
  users:[{id:'SA10001',name:'سارة',pw:'demo1234',phone:'0991111111',plan:2,status:'active',bal:1200,hold:0,done:[],code:'SATR10001',inv:[]},{id:'SA10002',name:'ياسر',pw:'demo1234',phone:'0992222222',plan:1,status:'pending',bal:0,hold:0,done:[],code:'SATR10002',inv:[]}],
  wd:[{id:'W1001',u:'SA10001',name:'سارة',phone:'0991111111',amt:10000,owner:'سارة أ.',code:'SC-48213',date:'2026-11-03',st:'review',note:''}],
  log:[{u:'SA10001',d:'2026-11-02',k:'إيداع (تجريبي)',a:1200}]};
@@ -167,6 +167,7 @@ function fabGo(){if(!S.admin)return go('support');
  if(location.hash!=='#admin'){go('admin');setTimeout(sc,250)}else sc()}
 function render(){
  try{S.user?localStorage.setItem('satr_u',S.user):localStorage.removeItem('satr_u')}catch(e){}
+ S.users.forEach(x=>{x.bal=Math.round(x.bal||0);x.hold=Math.round(x.hold||0)});S.wd.forEach(w=>{w.amt=Math.round(w.amt||0)});S.log.forEach(l=>{l.a=Math.round(l.a||0)});
  const p=(location.hash||'#home').slice(1),u=me();
  drawNav();
  const gated=['dash','tasks','levels','refs','wallet','deposit','withdraw','history','orders','support','profile'];
@@ -231,7 +232,7 @@ ${sc?`<div class="muted">كود شام كاش للإيداع</div><div class="st
 <p style="margin-top:16px"><a class="btn ok" style="display:block;text-align:center;text-decoration:none" href="${tgl()}" target="_blank" rel="noopener">استفسار؟ راسلنا على تلغرام</a></p></div></section></div>`},
 withdraw(){const u=me();$('#app').innerHTML=`<div class="wrap"><section><form class="card form" onsubmit="return wdr(event)"><h2>سحب الأرباح</h2>
 <p class="muted">المتاح: <b>${fmt(u.bal)}</b> · الحد الأدنى: ${fmt(S.settings.min)} · السحب كل ${S.settings.day}</p>
-<label>المبلغ</label><input id="am" type="number" required><label>اسم صاحب حساب شام كاش</label><input id="on" required>
+<label>المبلغ</label><input id="am" type="number" step="1" min="1" inputmode="numeric" required><label>اسم صاحب حساب شام كاش</label><input id="on" required>
 <label>كود شام كاش</label><input id="c1" required><label>تأكيد كود شام كاش</label><input id="c2" required>
 <div class="warn">⚠️ يرجى التأكد من كود شام كاش جيداً قبل إرسال طلب السحب، والتأكد من أن الكود يعود إلى الحساب الصحيح.</div>
 <p><button class="btn" style="width:100%">طلب سحب الأرباح</button></p></form></section></div>`},
@@ -278,8 +279,8 @@ admin(){const q=(window.AQ||'').trim(),et=TASKS.find(t=>t.id===window.ET)||{};
  <h2 style="margin-top:28px">الأسئلة الشائعة</h2><div class="card"><label>السؤال</label><input id="fq"><label>الجواب</label><textarea id="fa" rows="2"></textarea><p><button class="btn" onclick="addFaq()">إضافة</button></p>${S.faq.map((f,i)=>`<div class="mrow"><p><b>${esc(f.q)}</b></p><button class="btn bad sm" onclick="delFaq(${i})">حذف</button></div>`).join('')}</div>
  <h2 style="margin-top:28px">التقارير والنسخ الاحتياطي</h2><div class="card"><button class="btn" onclick="exportWd()">تصدير طلبات السحب (CSV)</button> <button class="btn alt" onclick="backup()">تنزيل نسخة احتياطية</button><label>استعادة من نسخة احتياطية</label><input type="file" accept=".json" onchange="restore(this)"><p class="muted">النسخة الاحتياطية تحوي كل البيانات وكلمات المرور، فلا تشاركها.</p></div>
  <h2 style="margin-top:28px">سجل نشاط الإدارة</h2><div class="card scroll"><table>${S.alog.slice(-15).reverse().map(a=>`<tr><td>${a.d}</td><td>${esc(a.t)}</td></tr>`).join('')||'<tr><td>لا نشاط بعد</td></tr>'}</table></div>
- <h2 style="margin-top:28px">الإعدادات</h2><div class="card"><label>معرّف تلغرام للدعم (بدون @)</label><input id="sw" value="${S.settings.tg}" dir="ltr"><label>كود شام كاش للإيداع (اختياري)</label><input id="ssc" value="${esc(S.settings.sc||'')}" dir="ltr"><label>الحد الأدنى للسحب</label><input id="sm" type="number" value="${S.settings.min}"><label>كلمة مرور الإدارة الجديدة (اتركها فارغة بلا تغيير)</label><input id="np" type="password" minlength="8">
- <label>Bot Token (يُخزَّن على الخادم فقط)</label><input type="password" placeholder="غير مفعّل في النسخة التجريبية"><p><button class="btn" onclick="S.settings.tg=$('#sw').value.replace(/[^A-Za-z0-9_]/g,'');S.settings.sc=$('#ssc').value.trim();S.settings.min=+$('#sm').value;if($('#np').value.length>=8){S.settings.ap=$('#np').value;$('#np').value=''}toast('تم حفظ الإعدادات')">حفظ</button></p></div></section></div>`}
+ <h2 style="margin-top:28px">الإعدادات</h2><div class="card"><label>معرّف تلغرام للدعم (بدون @)</label><input id="sw" value="${S.settings.tg}" dir="ltr"><label>كود شام كاش للإيداع (اختياري)</label><input id="ssc" value="${esc(S.settings.sc||'')}" dir="ltr"><label>رابط تحميل التطبيق (APK) — يُفتح عند الضغط على «تثبيت التطبيق»</label><input id="sapk" value="${esc(S.settings.apk||'')}" dir="ltr" placeholder="https://..."><label>الحد الأدنى للسحب</label><input id="sm" type="number" value="${S.settings.min}"><label>كلمة مرور الإدارة الجديدة (اتركها فارغة بلا تغيير)</label><input id="np" type="password" minlength="8">
+ <label>Bot Token (يُخزَّن على الخادم فقط)</label><input type="password" placeholder="غير مفعّل في النسخة التجريبية"><p><button class="btn" onclick="S.settings.tg=$('#sw').value.replace(/[^A-Za-z0-9_]/g,'');S.settings.apk=$('#sapk').value.trim();S.settings.sc=$('#ssc').value.trim();S.settings.min=+$('#sm').value;if($('#np').value.length>=8){S.settings.ap=$('#np').value;$('#np').value=''}toast('تم حفظ الإعدادات')">حفظ</button></p></div></section></div>`}
 };
 function planCards(pick){return PLANS.map(p=>`<div class="card plan ${p.id===2?'feat':''}"><b>${p.name}</b><div class="price">${fmt(p.price)}</div>
 <p>${p.tasks} ${p.tasks===1?'مهمة':'مهام'} يومياً<br>مكافأة ${fmt(p.reward)} لكل مهمة<br><span class="muted">مكافأة دعوة رمزية: ${fmt(p.inv)}</span></p>
@@ -319,7 +320,7 @@ function chPw(){const u=me(),o=$('#cp0').value,n=$('#cp1').value;
  if(n.length<8)return toast('كلمة المرور الجديدة 8 أحرف على الأقل',false);
  if(n!==$('#cp2').value)return toast('كلمتا المرور غير متطابقتين',false);
  u.pw=n;toast('تم تغيير كلمة المرور');V.profile()}
-function wdr(e){e.preventDefault();const u=me(),a=+$('#am').value;
+function wdr(e){e.preventDefault();const u=me(),a=Math.floor(+$('#am').value);
  if($('#c1').value!==$('#c2').value)return toast('كودا شام كاش غير متطابقين',false),false;
  if(a<S.settings.min)return toast('الحد الأدنى '+fmt(S.settings.min),false),false;
  if(a>u.bal)return toast('المبلغ أكبر من الرصيد المتاح',false),false;
@@ -430,7 +431,7 @@ const isStd=()=>matchMedia('(display-mode: standalone)').matches||navigator.stan
 function showInstall(){const b=$('#inst');if(b){b.innerHTML=ic('download');b.hidden=isStd()}}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();DIP=e;showInstall()});
 addEventListener('appinstalled',()=>{DIP=null;showInstall();toast('تم تثبيت التطبيق ✔')});
-function installApp(){if(DIP){DIP.prompt();DIP.userChoice.finally(()=>{DIP=null;showInstall()});return}
+function installApp(){const u=(S.settings.apk||'').trim();if(/^https:\/\//i.test(u)){window.open(u,'_blank','noopener');return}if(DIP){DIP.prompt();DIP.userChoice.finally(()=>{DIP=null;showInstall()});return}
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  openSheet(`<h3>تثبيت التطبيق</h3><div class="steps">${ios?'<p>1) اضغط زر <b>المشاركة</b> ⬆️ أسفل متصفح Safari.</p><p>2) اختر <b>إضافة إلى الشاشة الرئيسية</b>.</p><p>3) اضغط <b>إضافة</b>.</p>':'<p>1) افتح قائمة المتصفح <b>⋮</b>.</p><p>2) اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.</p><p class="muted">إن لم يظهر الخيار فافتح الموقع من المتصفح مباشرة وليس من داخل تطبيق آخر، وتأكد أن الموقع يعمل بـ https.</p>'}</div><p><button class="btn" style="width:100%" onclick="closeSheet()">حسناً</button></p>`)}
 function installBanner(){let d='';try{d=localStorage.getItem('satr_ib')}catch(e){}
